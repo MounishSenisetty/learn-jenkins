@@ -1,0 +1,106 @@
+// Final project, Part A: one possible solution. Compare it with yours AFTER you finish.
+// Multibranch Script Path: course/final-project/solution/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent none                                   // each stage picks its own node
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '5'))
+    }
+    triggers { pollSCM('H/2 * * * *') }
+    parameters {
+        string(name: 'TEXT', defaultValue: 'to be or not to be', description: 'Text to analyse (letters, spaces, commas, dots)')
+    }
+    environment { APP = 'course/final-project/starter' }
+
+    stages {
+        stage('Test') {
+            agent { label 'python' }
+            steps {
+                dir(env.APP) { script { py 'run_tests.py' } }
+            }
+            post {
+                always { junit "${env.APP}/test-results/*.xml" }
+            }
+        }
+        stage('Checks') {
+            failFast true
+            parallel {
+                stage('Syntax') {
+                    agent { label 'python' }
+                    steps {
+                        dir(env.APP) { script { py '-m py_compile wordstats.py package.py deploy.py' } }
+                    }
+                }
+                stage('Docs') {
+                    agent { label 'python' }
+                    steps {
+                        dir(env.APP) { script { py 'check_docs.py' } }
+                    }
+                }
+            }
+        }
+        stage('Run') {
+            agent { label 'python' }
+            steps {
+                script {
+                    if (!(params.TEXT ==~ /[A-Za-z ,.]{1,200}/)) { error 'TEXT may only contain letters, spaces, commas and dots' }
+                }
+                withCredentials([string(credentialsId: 'final-token', variable: 'TOKEN')]) {
+                    dir(env.APP) {
+                        script {
+                            py '''-c "import os; print('token length:', len(os.environ['TOKEN']))"'''
+                            py "wordstats.py \"${params.TEXT}\""
+                        }
+                    }
+                }
+            }
+        }
+        stage('Package') {
+            agent { label 'python' }
+            steps {
+                dir(env.APP) { script { py 'package.py' } }
+                archiveArtifacts artifacts: "${env.APP}/dist/*.zip", fingerprint: true
+                stash name: 'dist', includes: "${env.APP}/dist/*.zip"
+            }
+        }
+        stage('Docker image') {
+            agent { label 'docker' }
+            environment { IMAGE = "wordstats-lab:${env.BUILD_NUMBER}" }
+            steps {
+                dir(env.APP) {
+                    sh 'docker build -t "$IMAGE" .'
+                    sh 'docker run --rm "$IMAGE" "one two two"'
+                }
+            }
+            post {
+                always { sh 'docker rmi "$IMAGE" || true' }
+            }
+        }
+        stage('Approve') {
+            when {
+                beforeInput true
+                not { branch 'feature-*' }
+            }
+            options { timeout(time: 5, unit: 'MINUTES') }
+            input { message 'Deploy this build?'; ok 'Deploy' }
+            steps { echo 'Approved.' }
+        }
+        stage('Deploy') {
+            when {
+                beforeAgent true
+                not { branch 'feature-*' }
+            }
+            agent { label 'python' }
+            steps {
+                unstash 'dist'
+                script { py "${env.APP}/deploy.py ${env.APP}/dist/wordstats-0.1.0.zip final-deploy" }
+            }
+        }
+    }
+    post {
+        aborted { echo 'Not approved in time. Nothing was deployed.' }
+    }
+}

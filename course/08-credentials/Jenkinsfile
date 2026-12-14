@@ -1,0 +1,21 @@
+// Lesson 08: use a secret without printing it.
+// First create a "Secret text" credential with ID demo-token (see README).
+// Script Path: course/08-credentials/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    stages {
+        stage('Use the secret') {
+            steps {
+                withCredentials([string(credentialsId: 'demo-token', variable: 'API_TOKEN')]) {
+                    // Single quotes: the shell reads the variable, Jenkins never puts the secret in the script text.
+                    script {
+                        py '''-c "import os; print('token length:', len(os.environ['API_TOKEN']))"'''
+                        if (isUnix()) { sh 'echo "token is: $API_TOKEN"' } else { bat 'echo token is: %API_TOKEN%' }
+                    }
+                }
+            }
+        }
+    }
+}

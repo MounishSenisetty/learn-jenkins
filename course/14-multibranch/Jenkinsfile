@@ -1,0 +1,20 @@
+// Lesson 14: one Jenkinsfile, many branches. Script Path: course/14-multibranch/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    stages {
+        stage('Test') {
+            steps {
+                echo "Branch: ${env.BRANCH_NAME}"
+                dir('course/app') { script { py '-m unittest' } }
+            }
+        }
+        stage('Release') {
+            when { not { branch 'feature-*' } }   // feature branches do not release
+            steps {
+                dir('course/app') { script { py 'package.py' } }
+            }
+        }
+    }
+}

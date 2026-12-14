@@ -1,0 +1,21 @@
+// Lesson 06: triggers. Script Path: course/06-triggers/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    triggers {
+        // Ask Git for changes every minute (lab speed). Real projects: 'H/5 * * * *' or a webhook.
+        pollSCM('* * * * *')
+        // Also build once a night. "H" spreads the start time so jobs do not all start together.
+        cron('H 2 * * *')
+    }
+    stages {
+        stage('Test') {
+            steps {
+                dir('course/app') {
+                    script { py '-m unittest -v' }
+                }
+            }
+        }
+    }
+}

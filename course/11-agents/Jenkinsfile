@@ -1,0 +1,24 @@
+// Lesson 11: choose where each stage runs. Script Path: course/11-agents/Jenkinsfile
+// You need an agent with the label "python" (see README).
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent none                                  // no default: every stage picks its own
+    stages {
+        stage('Anywhere') {
+            agent any
+            steps {
+                echo "Running on node: ${env.NODE_NAME}"
+            }
+        }
+        stage('On the python agent') {
+            agent { label 'python' }            // wait for a node that has this label
+            steps {
+                echo "Running on node: ${env.NODE_NAME}"
+                script {
+                    py '''-c "import getpass, os; print('user:', getpass.getuser()); print('is root:', hasattr(os, 'getuid') and os.getuid() == 0)"'''
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,20 @@
+// Lesson 12: run the whole pipeline INSIDE a container. Script Path: course/12-docker/Jenkinsfile.docker-agent
+// Needs the "Docker Pipeline" plugin and the docker command, like Jenkinsfile.
+pipeline {
+    agent {
+        docker {
+            label 'docker'                    // only nodes that have the docker command
+            image 'python:3.12-slim'
+            args '-e PYTHONDONTWRITEBYTECODE=1'   // do not write .pyc files in the workspace
+        }
+    }
+    stages {
+        stage('Test inside the container') {
+            steps {
+                dir('course/app') {
+                    sh 'python --version && python -m unittest -v'
+                }
+            }
+        }
+    }
+}

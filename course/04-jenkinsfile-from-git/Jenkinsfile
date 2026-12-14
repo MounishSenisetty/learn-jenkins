@@ -1,0 +1,19 @@
+// Lesson 04: this file is read from Git, not pasted into Jenkins.
+// Script Path in the job: course/04-jenkinsfile-from-git/Jenkinsfile
+def run(String cmd) { if (isUnix()) { sh cmd } else { bat cmd } }
+
+pipeline {
+    agent any
+    stages {
+        stage('Show checkout') {
+            steps {
+                echo "Branch: ${env.GIT_BRANCH}"
+                echo "Commit: ${env.GIT_COMMIT}"
+                script {
+                    run 'git log -1 --oneline'
+                    if (isUnix()) { sh 'ls course/app' } else { bat 'dir course\\app' }
+                }
+            }
+        }
+    }
+}
