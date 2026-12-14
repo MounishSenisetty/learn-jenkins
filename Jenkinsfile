@@ -3,21 +3,19 @@ pipeline {
     triggers {
         pollSCM('H/2 * * * *')
     }
+    environment {
+        PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
+        IMAGE = "learn-jenkins:${env.BUILD_NUMBER}"
+    }
     stages {
-        stage('Build') {
-            steps {
-                sh 'python3 -m py_compile app.py'
-            }
-        }
         stage('Test') {
             steps {
                 sh 'python3 -m unittest -v'
             }
         }
-        stage('Package') {
+        stage('Build image') {
             steps {
-                sh 'tar -czf app.tar.gz app.py'
-                archiveArtifacts artifacts: 'app.tar.gz'
+                sh 'docker build -t "$IMAGE" .'
             }
         }
         stage('Deploy') {
@@ -29,7 +27,7 @@ pipeline {
                 ok 'Deploy'
             }
             steps {
-                sh 'mkdir -p deploy && tar -xzf app.tar.gz -C deploy && python3 deploy/app.py'
+                sh 'docker run --rm "$IMAGE"'
             }
         }
     }
