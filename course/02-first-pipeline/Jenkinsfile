@@ -1,0 +1,19 @@
+// Lesson 02: your first pipeline. Paste this into a Pipeline job's script box.
+pipeline {
+    agent any                       // run on any computer Jenkins can use
+    stages {
+        stage('Hello') {
+            steps {
+                echo 'Hello from Jenkins!'
+                script {
+                    // "isUnix()" is true on Linux and macOS, false on Windows.
+                    if (isUnix()) {
+                        sh 'echo "Shell: sh (Linux or macOS)"; date'
+                    } else {
+                        bat 'echo Shell: bat (Windows) & date /t'
+                    }
+                }
+            }
+        }
+    }
+}

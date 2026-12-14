@@ -1,0 +1,29 @@
+// Lesson 07: keep files (artifacts) and show test results.
+// Script Path: course/07-artifacts-and-reports/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    stages {
+        stage('Test') {
+            steps {
+                dir('course/app') {
+                    script { py 'run_tests.py' }      // writes test-results/results.xml
+                }
+            }
+            post {
+                always {                               // publish the report even if tests failed
+                    junit 'course/app/test-results/*.xml'
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                dir('course/app') {
+                    script { py 'package.py' }
+                }
+                archiveArtifacts artifacts: 'course/app/dist/*.zip', fingerprint: true
+            }
+        }
+    }
+}

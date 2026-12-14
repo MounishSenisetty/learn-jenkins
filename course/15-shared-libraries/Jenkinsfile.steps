@@ -1,0 +1,13 @@
+// Lesson 15: use just one shared step (py) inside a normal pipeline.
+@Library('course-lib') _
+
+pipeline {
+    agent any
+    stages {
+        stage('Test') {
+            steps {
+                dir('course/app') { py '-m unittest -v' }
+            }
+        }
+    }
+}

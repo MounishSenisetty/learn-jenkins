@@ -1,0 +1,36 @@
+// Lesson 03: stages, environment variables, post actions, and "when".
+pipeline {
+    agent any
+    options {
+        timestamps()                       // put a time in front of every log line
+        timeout(time: 5, unit: 'MINUTES')  // stop builds that hang
+    }
+    environment {
+        APP_NAME = 'calc'                  // available in every stage
+    }
+    stages {
+        stage('Build') {
+            steps {
+                echo "Building ${APP_NAME}, build number ${BUILD_NUMBER}"
+            }
+        }
+        stage('Test') {
+            steps {
+                echo 'Testing...'
+                // Uncomment the next line for the "break it" exercise:
+                // error 'Pretend a test failed'
+            }
+        }
+        stage('Deploy') {
+            when { environment name: 'DEPLOY', value: 'yes' }   // skipped unless DEPLOY=yes
+            steps {
+                echo 'Deploying...'
+            }
+        }
+    }
+    post {
+        always  { echo 'This runs at the end, pass or fail.' }
+        success { echo 'The build passed.' }
+        failure { echo 'The build failed.' }
+    }
+}

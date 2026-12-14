@@ -1,0 +1,31 @@
+// Lesson 05: build and test the calculator.
+// Script Path in the job: course/05-build-and-test/Jenkinsfile
+// "py" runs Python the right way on each system.
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    stages {
+        stage('Test') {
+            steps {
+                dir('course/app') {                    // run inside the app folder
+                    script { py '-m unittest -v' }
+                }
+            }
+        }
+        stage('Run') {
+            steps {
+                dir('course/app') {
+                    script { py 'calc.py add 2 3' }
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                dir('course/app') {
+                    script { py 'package.py' }
+                }
+            }
+        }
+    }
+}

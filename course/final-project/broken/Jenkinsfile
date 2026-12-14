@@ -1,0 +1,42 @@
+// Final project, Part B. This pipeline has FOUR bugs. Find them using only the build log
+// and the Jenkins pages, and fix them one at a time. Do not look for a list of the bugs.
+// Script Path: course/final-project/broken/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent none
+    stages {
+        stage('Test') {
+            agent { label 'gpu' }
+            steps {
+                dir('course/final-project/starter') { script { py 'run_tests.py' } }
+            }
+            post {
+                always { junit 'course/final-project/starter/test-results/*.xml' }
+            }
+        }
+        stage('Docs check') {
+            agent { label 'python' }
+            when { expression { env.BRANCH_NAME == 'main' } }
+            steps {
+                dir('course/final-project/starter') { script { py 'check_docs.py' } }
+            }
+        }
+        stage('Token check') {
+            agent { label 'python' }
+            steps {
+                withCredentials([string(credentialsId: 'final-tokn', variable: 'TOKEN')]) {
+                    script { py '''-c "import os; print('token length:', len(os.environ['TOKEN']))"''' }
+                }
+            }
+        }
+        stage('Image') {
+            agent { label 'python' }
+            steps {
+                dir('course/final-project/starter') {
+                    sh 'docker build -t wordstats-broken:$BUILD_NUMBER .'
+                }
+            }
+        }
+    }
+}

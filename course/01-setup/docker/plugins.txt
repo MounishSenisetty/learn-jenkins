@@ -1,0 +1,14 @@
+workflow-aggregator
+git
+junit
+credentials-binding
+pipeline-input-step
+pipeline-stage-view
+timestamper
+ws-cleanup
+build-timeout
+matrix-auth
+docker-workflow
+pipeline-groovy-lib
+workflow-multibranch
+configuration-as-code

@@ -1,0 +1,30 @@
+// Lesson 12: build and run a Docker image. Script Path: course/12-docker/Jenkinsfile
+// Jenkins (or its agent) must be able to run the "docker" command (see README).
+pipeline {
+    agent any
+    environment {
+        IMAGE = "calc-lab:${env.BUILD_NUMBER}"
+    }
+    stages {
+        stage('Docker is available?') {
+            steps {
+                script { if (isUnix()) { sh 'docker version --format "client {{.Client.Version}}, server {{.Server.Version}}"' } else { bat 'docker version --format "client {{.Client.Version}}, server {{.Server.Version}}"' } }
+            }
+        }
+        stage('Build image') {
+            steps {
+                script { if (isUnix()) { sh 'docker build -t "$IMAGE" course/app' } else { bat 'docker build -t %IMAGE% course\\app' } }
+            }
+        }
+        stage('Run image') {
+            steps {
+                script { if (isUnix()) { sh 'docker run --rm "$IMAGE" multiply 6 7' } else { bat 'docker run --rm %IMAGE% multiply 6 7' } }
+            }
+        }
+    }
+    post {
+        always {
+            script { if (isUnix()) { sh 'docker rmi "$IMAGE" || true' } else { bat 'docker rmi %IMAGE% || exit 0' } }
+        }
+    }
+}

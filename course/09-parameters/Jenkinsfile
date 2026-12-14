@@ -1,0 +1,37 @@
+// Lesson 09: parameters. Script Path: course/09-parameters/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    parameters {
+        choice(name: 'OPERATION', choices: ['add', 'subtract', 'multiply', 'divide'], description: 'What to calculate')
+        string(name: 'A', defaultValue: '2', description: 'First number')
+        string(name: 'B', defaultValue: '3', description: 'Second number')
+        booleanParam(name: 'SHOW_ENV', defaultValue: false, description: 'Also print build variables')
+    }
+    stages {
+        stage('Check input') {
+            steps {
+                script {
+                    // Never trust input: only allow plain numbers before they reach a shell.
+                    for (n in [params.A, params.B]) {
+                        if (!(n ==~ /-?\d+(\.\d+)?/)) { error "Not a number: ${n}" }
+                    }
+                }
+            }
+        }
+        stage('Calculate') {
+            steps {
+                dir('course/app') {
+                    script { py "calc.py ${params.OPERATION} ${params.A} ${params.B}" }
+                }
+            }
+        }
+        stage('Show build variables') {
+            when { expression { params.SHOW_ENV } }
+            steps {
+                echo "Build ${env.BUILD_NUMBER} of ${env.JOB_NAME}"
+            }
+        }
+    }
+}

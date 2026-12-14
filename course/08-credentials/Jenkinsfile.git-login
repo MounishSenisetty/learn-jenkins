@@ -1,0 +1,18 @@
+// Lesson 08: log in to a private Git repository with a username/password credential.
+// Create the credential with ID git-login first. Script Path: course/08-credentials/Jenkinsfile.git-login
+// Change the URL to your own private repository if you have one.
+pipeline {
+    agent any
+    stages {
+        stage('Clone private repo') {
+            steps {
+                dir('private-copy') {
+                    git url: 'http://localhost:8000/learn-jenkins', branch: 'main', credentialsId: 'git-login'
+                }
+                script {
+                    if (isUnix()) { sh 'ls private-copy/course' } else { bat 'dir private-copy\\course' }
+                }
+            }
+        }
+    }
+}

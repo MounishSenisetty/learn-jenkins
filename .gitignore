@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+course/app/dist/
+course/app/test-results/
+demo-server/
+private-copy/

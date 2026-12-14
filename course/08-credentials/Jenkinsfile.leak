@@ -1,0 +1,18 @@
+// "Break it" for lesson 08: masking only hides the exact secret text.
+// Script Path: course/08-credentials/Jenkinsfile.leak
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    stages {
+        stage('Leak it') {
+            steps {
+                withCredentials([string(credentialsId: 'demo-token', variable: 'API_TOKEN')]) {
+                    script {
+                        py '''-c "import os; print(os.environ['API_TOKEN'][::-1])"'''
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+// Lesson 10: run stages side by side. Script Path: course/10-parallel-stages/Jenkinsfile
+def py(String args) { if (isUnix()) { sh "python3 ${args}" } else { bat "python ${args}" } }
+
+pipeline {
+    agent any
+    options { timestamps() }
+    stages {
+        stage('Checks') {
+            failFast true                       // if one branch fails, stop the others
+            parallel {
+                stage('Unit tests') {
+                    steps {
+                        dir('course/app') { script { py '-m unittest -v' } }
+                    }
+                }
+                stage('Syntax check') {
+                    steps {
+                        dir('course/app') { script { py '-m py_compile calc.py package.py run_tests.py' } }
+                    }
+                }
+                stage('Pretend slow job') {
+                    steps {
+                        script { py '''-c "import time; print('working...'); time.sleep(5); print('done')"''' }
+                    }
+                }
+            }
+        }
+        stage('After the checks') {
+            steps { echo 'All parallel stages passed.' }
+        }
+    }
+}

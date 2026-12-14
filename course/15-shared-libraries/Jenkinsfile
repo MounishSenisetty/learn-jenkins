@@ -1,0 +1,5 @@
+// Lesson 15: use a shared library. Script Path: course/15-shared-libraries/Jenkinsfile
+// "course-lib" must be set up in Manage Jenkins > System > Global Trusted Pipeline Libraries (see README).
+@Library('course-lib') _
+
+calcPipeline(appDir: 'course/app')
