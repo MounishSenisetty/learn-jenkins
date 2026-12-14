@@ -22,6 +22,14 @@ pipeline {
                 sh 'python3 app.py'
             }
         }
+        stage('Secret') {
+            steps {
+                withCredentials([string(credentialsId: 'demo-token', variable: 'TOKEN')]) {
+                    sh 'echo "Token is $TOKEN"'
+                    sh 'echo "Token length is ${#TOKEN}"'
+                }
+            }
+        }
         stage('Package') {
             steps {
                 sh 'tar -czf app.tar.gz app.py'
