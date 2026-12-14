@@ -1,10 +1,7 @@
 pipeline {
-    agent { label 'linux' }
+    agent any
     triggers {
         pollSCM('H/2 * * * *')
-    }
-    options {
-        buildDiscarder(logRotator(numToKeepStr: '10'))
     }
     stages {
         stage('Build') {
@@ -14,20 +11,7 @@ pipeline {
         }
         stage('Test') {
             steps {
-                sh 'python3 -m unittest -v > test.log 2>&1 || { cat test.log; exit 1; }; cat test.log'
-            }
-        }
-        stage('Run') {
-            steps {
-                sh 'python3 app.py'
-            }
-        }
-        stage('Secret') {
-            steps {
-                withCredentials([string(credentialsId: 'demo-token', variable: 'TOKEN')]) {
-                    sh 'echo "Token is $TOKEN"'
-                    sh 'echo "Token length is ${#TOKEN}"'
-                }
+                sh 'python3 -m unittest -v'
             }
         }
         stage('Package') {
@@ -36,10 +20,17 @@ pipeline {
                 archiveArtifacts artifacts: 'app.tar.gz'
             }
         }
-    }
-    post {
-        always {
-            archiveArtifacts artifacts: 'test.log', allowEmptyArchive: true
+        stage('Deploy') {
+            options {
+                timeout(time: 10, unit: 'MINUTES')
+            }
+            input {
+                message 'Deploy this build?'
+                ok 'Deploy'
+            }
+            steps {
+                sh 'mkdir -p deploy && tar -xzf app.tar.gz -C deploy && python3 deploy/app.py'
+            }
         }
     }
 }
