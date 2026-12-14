@@ -17,6 +17,11 @@ pipeline {
                 sh 'python3 -m unittest -v > test.log 2>&1 || { cat test.log; exit 1; }; cat test.log'
             }
         }
+        stage('Run') {
+            steps {
+                sh 'python3 app.py'
+            }
+        }
         stage('Package') {
             steps {
                 sh 'tar -czf app.tar.gz app.py'
