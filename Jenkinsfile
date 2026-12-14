@@ -1,27 +1,21 @@
 pipeline {
     agent any
-    environment {
-        APP_NAME = 'my-first-app'
-    }
     stages {
         stage('Build') {
             steps {
-                sh 'echo "Building $APP_NAME" > app.txt'
+                sh 'python3 -m py_compile app.py'
             }
         }
         stage('Test') {
             steps {
-                sh 'grep "Building" app.txt'
+                sh 'python3 -m unittest -v'
             }
         }
-        stage('Deploy') {
+        stage('Package') {
             steps {
-                sh 'mkdir -p deploy && cp app.txt deploy/'
+                sh 'tar -czf app.tar.gz app.py'
+                archiveArtifacts artifacts: 'app.tar.gz'
             }
         }
-    }
-    post {
-        success { echo 'All stages passed' }
-        failure { echo 'Something failed, check the log above' }
     }
 }
